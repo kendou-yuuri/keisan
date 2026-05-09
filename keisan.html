@@ -1,0 +1,1817 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>鋳物重量計算アプリ</title>
+  <style>
+    :root{
+      --bg:#ffffff;
+      --line:#e6e6e6;
+      --text:#111;
+      --muted:#666;
+      --blue:#1a73e8;
+      --blueSoft:#e8f0fe;
+      --error:#d93025;
+      --panel:#f6f6f6;
+      --radius:10px;
+    }
+    *{ box-sizing:border-box; }
+    body{
+      margin:0;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, "Noto Sans JP", "Hiragino Kaku Gothic ProN", Meiryo, sans-serif;
+      background:var(--bg);
+      color:var(--text);
+    }
+    .wrap{
+      max-width: 980px;
+      margin: 0 auto;
+      padding: 20px 18px 28px;
+    }
+    h1{
+      font-size: 22px;
+      margin: 0 0 14px;
+      font-weight: 700;
+    }
+
+    .row{
+      display:flex;
+      align-items:center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .section{
+      border-top: 1px solid var(--line);
+      padding-top: 14px;
+      margin-top: 14px;
+    }
+
+    label.small{
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    select, input[type="number"], button{
+      font: inherit;
+    }
+    select, input[type="number"]{
+      height: 36px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 0 10px;
+      outline: none;
+      background:#fff;
+    }
+    select:focus, input[type="number"]:focus{
+      border-color: var(--blue);
+      box-shadow: 0 0 0 2px rgba(26,115,232,0.12);
+    }
+
+    .densityBox{
+      display:flex;
+      align-items:center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .densityValue{
+      font-size: 14px;
+      color: var(--text);
+    }
+    .densityValue b{
+      font-weight: 700;
+    }
+
+    .btn{
+      border: 1px solid var(--blue);
+      background: var(--blue);
+      color: #fff;
+      border-radius: 10px;
+      height: 44px;
+      padding: 0 18px;
+      cursor:pointer;
+    }
+    .btn:hover{ filter: brightness(0.98); }
+    .btn:active{ transform: translateY(1px); }
+    .btnSmall{
+      height: 30px;
+      padding: 0 10px;
+      border-radius: 8px;
+      font-size: 12px;
+    }
+    .btnOutline{
+      background:#fff;
+      color: var(--blue);
+    }
+
+    .shapeTitle{
+      font-size: 14px;
+      color: var(--muted);
+      margin: 0 0 10px;
+    }
+
+    .cards{
+      display:flex;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .card{
+      width: 170px;
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: 10px 10px 12px;
+      background:#fff;
+      cursor:pointer;
+      user-select:none;
+      display:flex;
+      gap: 10px;
+      align-items:center;
+      transition: border-color .15s, background .15s;
+    }
+    .card svg{
+      width: 46px;
+      height: 46px;
+      flex: 0 0 auto;
+    }
+    .cardName{
+      font-size: 13px;
+      font-weight: 600;
+      line-height: 1.2;
+    }
+    .card.selected{
+      border-color: var(--blue);
+      background: var(--blueSoft);
+    }
+
+    h2{
+      font-size: 18px;
+      margin: 12px 0 10px;
+      font-weight: 700;
+    }
+
+    .form{
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: 12px;
+      background:#fff;
+    }
+    .field{
+      display:flex;
+      align-items:center;
+      gap: 10px;
+      padding: 8px 6px;
+      border-top: 1px solid var(--line);
+    }
+    .field:first-child{ border-top: none; }
+    .field .lab{
+      width: 210px;
+      font-size: 14px;
+    }
+    .field .inp{
+      flex: 1;
+      display:flex;
+      align-items:center;
+      gap: 10px;
+    }
+    .field input{
+      width: 100%;
+      max-width: 260px;
+    }
+    .unit{
+      width: 40px;
+      text-align:left;
+      color: var(--muted);
+      font-size: 13px;
+    }
+
+    .actions{
+      display:flex;
+      justify-content:center;
+      padding: 14px 0 4px;
+    }
+    .calcBtn{
+      width: min(420px, 100%);
+      height: 52px;
+      border-radius: 12px;
+      font-size: 16px;
+      font-weight: 700;
+    }
+
+    .errors{
+      margin-top: 10px;
+      color: var(--error);
+      font-size: 13px;
+      line-height: 1.5;
+      min-height: 18px;
+      white-space: pre-line;
+    }
+
+    .result{
+      margin-top: 12px;
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: 12px;
+      background: var(--panel);
+      font-size: 16px;
+    }
+    .result b{
+      font-weight: 800;
+    }
+
+    /* Modal */
+    .modalBack{
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,0.2);
+      display:none;
+      align-items:center;
+      justify-content:center;
+      padding: 18px;
+      z-index: 50;
+    }
+    .modal{
+      width: min(520px, 100%);
+      background:#fff;
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      padding: 14px;
+    }
+    .modal h3{
+      margin: 0 0 10px;
+      font-size: 16px;
+    }
+    .modal .hint{
+      font-size: 12px;
+      color: var(--muted);
+      margin-bottom: 10px;
+    }
+    .modal .modalRow{
+      display:flex;
+      align-items:center;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin: 10px 0 14px;
+    }
+    .modal .modalRow input{
+      width: 200px;
+      max-width: 100%;
+    }
+    .modal .modalActions{
+      display:flex;
+      justify-content:flex-end;
+      gap: 10px;
+    }
+
+    .modeRow{
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      margin-bottom: 14px;
+      flex-wrap: wrap;
+    }
+    .modeTypeLabel{
+      font-size: 14px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+    .riserTypeRow{
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      margin-bottom: 10px;
+    }
+    .riserTypeLabel{
+      font-size: 14px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+    .riserToggleRow{
+      margin-top: 12px;
+      padding-top: 10px;
+      border-top: 1px solid var(--line);
+    }
+    .riserToggleLabel{
+      font-size: 14px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .riserSection{
+      margin-top: 10px;
+      padding: 10px 12px;
+      background: #fff;
+      border: 1px solid var(--line);
+      border-radius: 10px;
+    }
+    .riserRow{
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 8px;
+    }
+    .riserDimText{
+      font-size: 13px;
+      color: var(--muted);
+      margin-bottom: 8px;
+    }
+    .riserWeightRow{
+      font-size: 15px;
+      padding-top: 8px;
+      border-top: 1px solid var(--line);
+      margin-top: 4px;
+    }
+    .grandTotalRow{
+      margin-top: 10px;
+      padding-top: 10px;
+      border-top: 2px solid var(--line);
+      font-size: 17px;
+      font-weight: 700;
+    }
+
+    @media (max-width: 760px){
+      .card{ width: calc(50% - 5px); }
+      .field .lab{ width: 160px; }
+    }
+
+    #regBtn{
+      width: min(420px, 100%);
+      height: 52px;
+      border-radius: 12px;
+      font-size: 16px;
+      font-weight: 700;
+      margin-top: 10px;
+    }
+    #regBtn:disabled{
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+    .resultRows{
+      margin-top: 8px;
+      display:flex;
+      flex-direction:column;
+      gap: 4px;
+    }
+    .regSection{
+      border-top: 1px solid var(--line);
+      padding-top: 18px;
+      margin-top: 24px;
+    }
+    .regSection h2{
+      font-size: 18px;
+      font-weight: 700;
+      margin: 0 0 12px;
+    }
+    .matTotals{
+      display:flex;
+      flex-wrap:wrap;
+      gap: 10px;
+    }
+    .matTotalCard{
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      padding: 10px 14px;
+      background: var(--panel);
+      min-width: 150px;
+      cursor: pointer;
+      transition: border-color .15s, background .15s;
+    }
+    .matTotalCard:hover{ border-color: var(--blue); background: var(--blueSoft); }
+    .matTotalCard.active{ border-color: var(--blue); background: var(--blueSoft); }
+    .matTotalCard .matName{
+      font-size: 13px;
+      color: var(--muted);
+      margin-bottom: 3px;
+    }
+    .matTotalCard .matWeight{
+      font-size: 16px;
+      font-weight: 700;
+    }
+    .regTableWrap{
+      overflow-x: auto;
+    }
+    .regTable{
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13px;
+      white-space: nowrap;
+    }
+    .regTable th, .regTable td{
+      padding: 7px 10px;
+      border: 1px solid var(--line);
+      text-align: left;
+    }
+    .regTable th{
+      background: var(--panel);
+      font-weight: 600;
+    }
+    .regTable tbody tr:nth-child(even) td{
+      background: #fafafa;
+    }
+    .btnDel{
+      background:#fff;
+      color: var(--error);
+      border: 1px solid var(--error);
+      border-radius: 6px;
+      height: 26px;
+      padding: 0 8px;
+      font-size: 12px;
+      cursor:pointer;
+      font: inherit;
+    }
+    .btnDel:hover{ background: #fff0f0; }
+    .emptyNote{
+      color: var(--muted);
+      font-size: 13px;
+      padding: 6px 0;
+    }
+    input[type="date"], input[type="text"]{
+      height: 36px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 0 10px;
+      outline: none;
+      background: #fff;
+      font: inherit;
+    }
+    input[type="date"]:focus, input[type="text"]:focus{
+      border-color: var(--blue);
+      box-shadow: 0 0 0 2px rgba(26,115,232,0.12);
+    }
+    .dueRow{
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin: 8px 0;
+    }
+    .recList{
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    .recItem{
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 7px 12px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      font-size: 14px;
+      background: #fff;
+    }
+    .recItem:nth-child(even){ background: #fafafa; }
+    .recMain{ flex: 1; }
+    .recordsHeadRow{
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+    .recordsHeadRow h2{ margin: 0; }
+    .filterLabel{
+      font-size: 13px;
+      color: var(--muted);
+    }
+  </style>
+</head>
+
+<body>
+  <div class="wrap">
+    <h1>鋳物重量計算アプリ</h1>
+
+    <div class="modeRow">
+      <span class="small">入力方法</span>
+      <label class="modeTypeLabel">
+        <input type="radio" name="inputMode" id="modeCalc" value="calc" checked> 寸法から計算
+      </label>
+      <label class="modeTypeLabel">
+        <input type="radio" name="inputMode" id="modeDirect" value="direct"> 重量を直接入力
+      </label>
+    </div>
+
+    <div class="row densityBox">
+      <div class="row">
+        <label class="small" for="materialSel">材質</label>
+        <select id="materialSel" aria-label="材質">
+          <option>CAC302</option>
+          <option>CAC303</option>
+          <option>CAC304</option>
+          <option>CAC402</option>
+          <option>CAC403</option>
+          <option>CAC406</option>
+          <option>CAC502</option>
+          <option>CAC603</option>
+          <option>CAC702</option>
+          <option>CAC703</option>
+        </select>
+      </div>
+
+      <div class="densityValue">
+        密度：<b id="densityText">-</b> <span class="small">g/cm³</span>
+      </div>
+
+      <button id="densityBtn" class="btn btnSmall" type="button">密度設定</button>
+    </div>
+
+    <div class="section">
+      <!-- 寸法計算モード -->
+      <div id="calcModeSection">
+        <p class="shapeTitle">形状を選んでください：</p>
+        <div id="cards" class="cards" aria-label="形状一覧"></div>
+        <h2 id="shapeHeading">-</h2>
+        <div class="form" id="formArea" aria-label="入力フォーム"></div>
+      </div>
+
+      <!-- 重量直接入力モード -->
+      <div id="directModeSection" style="display:none;">
+        <div class="form" style="margin-top:14px;">
+          <div class="field">
+            <div class="lab">単体重量</div>
+            <div class="inp">
+              <input id="directWeightInp" type="number" step="0.01" min="0" style="max-width:200px;" placeholder="例：12.3" inputmode="decimal" autocomplete="off">
+              <div class="unit">kg</div>
+            </div>
+          </div>
+          <div class="field">
+            <div class="lab">個数</div>
+            <div class="inp">
+              <input id="directQtyInp" type="number" step="1" min="1" value="1" style="max-width:200px;" inputmode="numeric" autocomplete="off">
+              <div class="unit">個</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="actions" style="flex-direction:column; align-items:center;">
+        <button id="calcBtn" class="btn calcBtn" type="button">計算する</button>
+        <div class="dueRow" style="justify-content:center; flex-wrap:wrap; gap:16px;">
+          <span style="display:flex; align-items:center; gap:8px;">
+            <label class="small" for="dueDate">納期（必須）</label>
+            <input type="date" id="dueDate">
+          </span>
+          <span style="display:flex; align-items:center; gap:8px;">
+            <label class="small" for="jobNo">製番（必須）</label>
+            <input type="text" id="jobNo" placeholder="例：12345" style="width:160px;" autocomplete="off">
+          </span>
+        </div>
+        <button id="regBtn" class="btn btnOutline calcBtn" type="button" disabled>登録する</button>
+      </div>
+
+      <div id="errors" class="errors" role="alert" aria-live="polite"></div>
+
+      <div class="result" aria-label="計算結果">
+        <b>計算結果：</b>
+        <div class="resultRows">
+          <div>製品単体重量：<b id="unitWeightText">-</b></div>
+          <div>製品合計重量：<b id="totalWeightText">-</b></div>
+        </div>
+
+        <div class="riserToggleRow">
+          <label class="riserToggleLabel">
+            <input type="checkbox" id="riserChk"> 押湯を追加する
+          </label>
+        </div>
+
+        <div id="riserSection" class="riserSection" style="display:none;">
+          <!-- 押湯形状選択 -->
+          <div class="riserTypeRow">
+            <span class="small">押湯形状</span>
+            <label class="riserTypeLabel">
+              <input type="radio" name="riserType" id="riserTypeRect" value="rect" checked> 角材
+            </label>
+            <label class="riserTypeLabel">
+              <input type="radio" name="riserType" id="riserTypeCyl" value="cyl"> 円柱
+            </label>
+          </div>
+
+          <!-- 角材UI -->
+          <div id="riserRectUI">
+            <div class="riserRow">
+              <label class="small" for="riserSel">押湯番号</label>
+              <select id="riserSel">
+                <option value="">-- 選択してください --</option>
+              </select>
+            </div>
+            <div id="riserDimText" class="riserDimText"></div>
+            <div class="riserRow">
+              <label class="small" for="riserQtyInp">押湯個数</label>
+              <input id="riserQtyInp" type="number" step="1" min="1" value="1" style="width:80px;" inputmode="numeric" autocomplete="off">
+              <span class="small">個</span>
+            </div>
+          </div>
+
+          <!-- 円柱UI -->
+          <div id="riserCylUI" style="display:none;">
+            <div class="riserRow">
+              <label class="small" for="riserCylD">外径 D</label>
+              <input id="riserCylD" type="number" step="0.01" min="0" style="width:100px;" inputmode="decimal" autocomplete="off" placeholder="例：80">
+              <span class="small">mm</span>
+            </div>
+            <div class="riserRow">
+              <label class="small" for="riserCylH">高さ H</label>
+              <input id="riserCylH" type="number" step="0.01" min="0" style="width:100px;" inputmode="decimal" autocomplete="off" placeholder="例：150">
+              <span class="small">mm</span>
+            </div>
+            <div class="riserRow">
+              <label class="small" for="riserCylQty">押湯個数</label>
+              <input id="riserCylQty" type="number" step="1" min="1" value="1" style="width:80px;" inputmode="numeric" autocomplete="off">
+              <span class="small">個</span>
+            </div>
+          </div>
+
+          <div class="riserWeightRow">押湯重量：<b id="riserWeightText">-</b></div>
+        </div>
+
+        <div id="grandTotalRow" class="grandTotalRow" style="display:none;">
+          総重量：<b id="grandTotalText">-</b>
+        </div>
+      </div>
+    </div>
+
+    <div class="regSection">
+      <h2>材質別合計重量</h2>
+      <div id="matTotals" class="matTotals"></div>
+    </div>
+
+    <div class="regSection">
+      <div class="recordsHeadRow">
+        <h2 id="recordsTitle">登録一覧</h2>
+        <span id="filterLabel" class="filterLabel" style="display:none;"></span>
+        <button id="clearFilterBtn" class="btn btnSmall btnOutline" style="display:none;" type="button" onclick="clearFilter()">絞り込み解除</button>
+      </div>
+      <div id="recordsList"></div>
+    </div>
+  </div>
+
+  <!-- Density modal -->
+  <div id="modalBack" class="modalBack" aria-hidden="true">
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+      <h3 id="modalTitle">密度設定</h3>
+      <div class="hint">
+        現在選択中の材質（<b id="modalMat">-</b>）の密度（g/cm³）だけ変更できます。<br>
+        変更は保存され、次回も保持されます。
+      </div>
+
+      <div class="modalRow">
+        <label for="densityInput" class="small">密度（g/cm³）</label>
+        <input id="densityInput" type="number" step="0.01" min="0" inputmode="decimal" />
+        <span class="small">例：8.70</span>
+      </div>
+
+      <div id="modalErr" class="errors" style="margin-top:0; min-height:18px;"></div>
+
+      <div class="modalActions">
+        <button id="cancelDensity" class="btn btnOutline" type="button">キャンセル</button>
+        <button id="saveDensity" class="btn" type="button">保存</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // ---------- Utilities ----------
+    const $ = (id) => document.getElementById(id);
+
+    function round1(x){
+      return Number(x).toFixed(1);
+    }
+
+    function fmtDate(iso){
+      if(!iso) return "-";
+      const p = iso.split("-");
+      if(p.length < 3) return iso;
+      return `${parseInt(p[1])}/${parseInt(p[2])}`;
+    }
+
+    function gcm3ToKgm3(gcm3){
+      // 1 g/cm^3 = 1000 kg/m^3
+      return gcm3 * 1000;
+    }
+
+    function mmToM(mm){ return mm / 1000; }
+    function dmmToRmeter(d_mm){ return (d_mm / 2000); } // radius in meters from diameter mm
+
+    function cylSolid(D_mm, H_mm){
+      const r = dmmToRmeter(D_mm);
+      const h = mmToM(H_mm);
+      return Math.PI * r * r * h;
+    }
+
+    function cylHollow(Do_mm, Di_mm, H_mm){
+      const ro = dmmToRmeter(Do_mm);
+      const ri = dmmToRmeter(Di_mm);
+      const h = mmToM(H_mm);
+      return Math.PI * (ro*ro - ri*ri) * h;
+    }
+
+    // ---------- Density (default + localStorage override) ----------
+    const MATERIALS = ["CAC302","CAC303","CAC304","CAC402","CAC403","CAC406","CAC502","CAC603","CAC702","CAC703"];
+
+    // CAC403 is fixed initial value 8.7, others can be placeholder.
+    const DEFAULT_DENSITY = {
+      CAC302: 8.6,
+      CAC303: 8.6,
+      CAC304: 8.6,
+      CAC402: 8.8,
+      CAC403: 8.7,
+      CAC406: 8.8,
+      CAC502: 8.9,
+      CAC603: 8.8,
+      CAC702: 8.2,
+      CAC703: 8.2
+    };
+
+    const LS_KEY = "cast_weight_app_density_map_v1";
+    const LS_KEY_RECORDS = "cast_weight_app_records_v1";
+
+    function loadDensityMap(){
+      try{
+        const raw = localStorage.getItem(LS_KEY);
+        if(!raw) return {};
+        const obj = JSON.parse(raw);
+        if(typeof obj !== "object" || obj === null) return {};
+        return obj;
+      }catch(e){
+        return {};
+      }
+    }
+
+    function saveDensityMap(map){
+      localStorage.setItem(LS_KEY, JSON.stringify(map));
+    }
+
+    function getDensityGcm3(material){
+      const overrides = loadDensityMap();
+      const v = overrides[material];
+      if(typeof v === "number" && isFinite(v) && v > 0) return v;
+      return DEFAULT_DENSITY[material];
+    }
+
+    function setDensityGcm3(material, value){
+      const overrides = loadDensityMap();
+      overrides[material] = value;
+      saveDensityMap(overrides);
+    }
+
+    // ---------- Shapes (order strict) ----------
+    const SHAPES = [
+      {
+        id: "rect",
+        name: "角材・ライナー",
+        fields: [
+          { key:"W", label:"幅 W", placeholder:"例：50" },
+          { key:"D", label:"奥行 D", placeholder:"例：80" },
+          { key:"H", label:"高さ H", placeholder:"例：120" },
+        ],
+        volume: (v) => {
+          return mmToM(v.W) * mmToM(v.D) * mmToM(v.H);
+        },
+        validate: (v) => []
+      },
+      {
+        id: "solid",
+        name: "ムク",
+        fields: [
+          { key:"D", label:"外径 D", placeholder:"例：80" },
+          { key:"H", label:"高さ H", placeholder:"例：60" },
+        ],
+        volume: (v) => cylSolid(v.D, v.H),
+        validate: (v) => []
+      },
+      {
+        id: "stepSolid",
+        name: "ツバ付きムク",
+        fields: [
+          { key:"D1", label:"下部外径 D1", placeholder:"例：80" },
+          { key:"H1", label:"下部高さ H1", placeholder:"例：60" },
+          { key:"D2", label:"上部外径 D2", placeholder:"例：100" },
+          { key:"H2", label:"上部高さ H2", placeholder:"例：15" },
+        ],
+        volume: (v) => cylSolid(v.D1, v.H1) + cylSolid(v.D2, v.H2),
+        validate: (v) => []
+      },
+      {
+        id: "bush",
+        name: "ブッシュ",
+        fields: [
+          { key:"Do", label:"外径 Do", placeholder:"例：80" },
+          { key:"Di", label:"内径 Di", placeholder:"例：40" },
+          { key:"H",  label:"高さ H",  placeholder:"例：60" },
+        ],
+        volume: (v) => cylHollow(v.Do, v.Di, v.H),
+        validate: (v) => {
+          const errs = [];
+          if(!(v.Di < v.Do)) errs.push("内径は外径より小さくしてください（Di < Do）。");
+          return errs;
+        }
+      },
+      {
+        id: "stepBush",
+        name: "ツバ付きブッシュ",
+        fields: [
+          { key:"Do1", label:"下部外径 Do1", placeholder:"例：80" },
+          { key:"Di",  label:"内径 Di",        placeholder:"例：40" },
+          { key:"H1",  label:"下部高さ H1",    placeholder:"例：60" },
+          { key:"Do2", label:"上部外径 Do2",    placeholder:"例：100" },
+          { key:"H2",  label:"上部高さ H2",     placeholder:"例：15" },
+        ],
+        volume: (v) => cylHollow(v.Do1, v.Di, v.H1) + cylHollow(v.Do2, v.Di, v.H2),
+        validate: (v) => {
+          const errs = [];
+          if(!(v.Di < v.Do1)) errs.push("内径は下部外径より小さくしてください（Di < Do1）。");
+          if(!(v.Di < v.Do2)) errs.push("内径は上部外径より小さくしてください（Di < Do2）。");
+          return errs;
+        }
+      },
+      {
+        id: "tripleBush",
+        name: "両ツバブッシュ",
+        fields: [
+          { key:"DoF", label:"ツバ外径 DoF",  placeholder:"例：120" },
+          { key:"HF",  label:"ツバ高さ HF",   placeholder:"例：12" },
+          { key:"DoB", label:"胴外径 DoB",     placeholder:"例：80" },
+          { key:"Di",  label:"内径 Di",        placeholder:"例：40" },
+          { key:"HB",  label:"胴高さ HB",      placeholder:"例：60" },
+        ],
+        volume: (v) => cylHollow(v.DoF, v.Di, v.HF) + cylHollow(v.DoB, v.Di, v.HB) + cylHollow(v.DoF, v.Di, v.HF),
+        validate: (v) => {
+          const errs = [];
+          if(!(v.Di < v.DoF)) errs.push("内径はツバ外径より小さくしてください（Di < DoF）。");
+          if(!(v.Di < v.DoB)) errs.push("内径は胴外径より小さくしてください（Di < DoB）。");
+          return errs;
+        }
+      },
+      {
+        id: "halfBush",
+        name: "割ブッシュ",
+        fields: [
+          { key:"Do", label:"外径 Do", placeholder:"例：80" },
+          { key:"Di", label:"内径 Di", placeholder:"例：40" },
+          { key:"H",  label:"高さ H",  placeholder:"例：60" },
+        ],
+        volume: (v) => 0.5 * cylHollow(v.Do, v.Di, v.H),
+        validate: (v) => {
+          const errs = [];
+          if(!(v.Di < v.Do)) errs.push("内径は外径より小さくしてください（Di < Do）。");
+          return errs;
+        }
+      },
+      {
+        id: "halfStepBush",
+        name: "ツバ付き割ブッシュ",
+        fields: [
+          { key:"Do1", label:"下部外径 Do1", placeholder:"例：80" },
+          { key:"Di",  label:"内径 Di",        placeholder:"例：40" },
+          { key:"H1",  label:"下部高さ H1",    placeholder:"例：60" },
+          { key:"Do2", label:"上部外径 Do2",    placeholder:"例：100" },
+          { key:"H2",  label:"上部高さ H2",     placeholder:"例：15" },
+        ],
+        volume: (v) => 0.5 * (cylHollow(v.Do1, v.Di, v.H1) + cylHollow(v.Do2, v.Di, v.H2)),
+        validate: (v) => {
+          const errs = [];
+          if(!(v.Di < v.Do1)) errs.push("内径は下部外径より小さくしてください（Di < Do1）。");
+          if(!(v.Di < v.Do2)) errs.push("内径は上部外径より小さくしてください（Di < Do2）。");
+          return errs;
+        }
+      },
+      {
+        id: "halfTripleBush",
+        name: "両ツバ割ブッシュ",
+        fields: [
+          { key:"DoF", label:"ツバ外径 DoF",  placeholder:"例：120" },
+          { key:"HF",  label:"ツバ高さ HF",   placeholder:"例：12" },
+          { key:"DoB", label:"胴外径 DoB",     placeholder:"例：80" },
+          { key:"Di",  label:"内径 Di",        placeholder:"例：40" },
+          { key:"HB",  label:"胴高さ HB",      placeholder:"例：60" },
+        ],
+        volume: (v) => 0.5 * (cylHollow(v.DoF, v.Di, v.HF) + cylHollow(v.DoB, v.Di, v.HB) + cylHollow(v.DoF, v.Di, v.HF)),
+        validate: (v) => {
+          const errs = [];
+          if(!(v.Di < v.DoF)) errs.push("内径はツバ外径より小さくしてください（Di < DoF）。");
+          if(!(v.Di < v.DoB)) errs.push("内径は胴外径より小さくしてください（Di < DoB）。");
+          return errs;
+        }
+      },
+      {
+        id: "diffTripleBush",
+        name: "両ツバ違いブッシュ",
+        fields: [
+          { key:"DoA", label:"上ツバ外径 DoA", placeholder:"例：120" },
+          { key:"HA",  label:"上ツバ高さ HA",  placeholder:"例：12" },
+          { key:"DoB", label:"胴外径 DoB",      placeholder:"例：80" },
+          { key:"Di",  label:"内径 Di",         placeholder:"例：40" },
+          { key:"HB",  label:"胴高さ HB",       placeholder:"例：60" },
+          { key:"DoC", label:"下ツバ外径 DoC",  placeholder:"例：100" },
+          { key:"HC",  label:"下ツバ高さ HC",   placeholder:"例：15" },
+        ],
+        volume: (v) => cylHollow(v.DoA, v.Di, v.HA) + cylHollow(v.DoB, v.Di, v.HB) + cylHollow(v.DoC, v.Di, v.HC),
+        validate: (v) => {
+          const errs = [];
+          if(!(v.Di < v.DoA)) errs.push("内径は上ツバ外径より小さくしてください（Di < DoA）。");
+          if(!(v.Di < v.DoB)) errs.push("内径は胴外径より小さくしてください（Di < DoB）。");
+          if(!(v.Di < v.DoC)) errs.push("内径は下ツバ外径より小さくしてください（Di < DoC）。");
+          return errs;
+        }
+      },
+      {
+        id: "halfDiffTripleBush",
+        name: "両ツバ違い割ブッシュ",
+        fields: [
+          { key:"DoA", label:"上ツバ外径 DoA", placeholder:"例：120" },
+          { key:"HA",  label:"上ツバ高さ HA",  placeholder:"例：12" },
+          { key:"DoB", label:"胴外径 DoB",      placeholder:"例：80" },
+          { key:"Di",  label:"内径 Di",         placeholder:"例：40" },
+          { key:"HB",  label:"胴高さ HB",       placeholder:"例：60" },
+          { key:"DoC", label:"下ツバ外径 DoC",  placeholder:"例：100" },
+          { key:"HC",  label:"下ツバ高さ HC",   placeholder:"例：15" },
+        ],
+        volume: (v) => 0.5 * (cylHollow(v.DoA, v.Di, v.HA) + cylHollow(v.DoB, v.Di, v.HB) + cylHollow(v.DoC, v.Di, v.HC)),
+        validate: (v) => {
+          const errs = [];
+          if(!(v.Di < v.DoA)) errs.push("内径は上ツバ外径より小さくしてください（Di < DoA）。");
+          if(!(v.Di < v.DoB)) errs.push("内径は胴外径より小さくしてください（Di < DoB）。");
+          if(!(v.Di < v.DoC)) errs.push("内径は下ツバ外径より小さくしてください（Di < DoC）。");
+          return errs;
+        }
+      }
+    ];
+
+    // ---------- Riser sizes (角材: W × t × H, all mm) ----------
+    const RISER_SIZES = {
+      "A-1": { w: 70,  t: 42,  h: 150 },
+      "A-2": { w: 70,  t: 33,  h: 150 },
+      "A-3": { w: 70,  t: 24,  h: 130 },
+      "A-4": { w: 85,  t: 30,  h: 130 },
+      "B-1": { w: 80,  t: 52,  h: 150 },
+      "B-2": { w: 70,  t: 52,  h: 150 },
+      "B-3": { w: 75,  t: 52,  h: 150 },
+      "B-4": { w: 60,  t: 44,  h: 150 },
+      "B-5": { w: 80,  t: 38,  h: 150 },
+      "B-6": { w: 60,  t: 60,  h: 150 },
+      "C-1": { w: 102, t: 44,  h: 150 },
+      "C-2": { w: 96,  t: 58,  h: 150 },
+      "C-3": { w: 96,  t: 53,  h: 150 },
+      "C-4": { w: 115, t: 55,  h: 150 },
+      "D-1": { w: 110, t: 70,  h: 180 },
+      "D-2": { w: 115, t: 84,  h: 180 },
+      "D-3": { w: 110, t: 55,  h: 180 },
+      "D-4": { w: 80,  t: 75,  h: 180 },
+      "E-1": { w: 105, t: 62,  h: 200 },
+      "E-2": { w: 122, t: 78,  h: 200 },
+      "F":   { w: 130, t: 82,  h: 150 },
+      "F-1": { w: 115, t: 87,  h: 200 },
+      "G-1": { w: 165, t: 85,  h: 150 },
+      "G-2": { w: 155, t: 87,  h: 150 },
+      "H-1": { w: 180, t: 93,  h: 200 },
+      "H-2": { w: 180, t: 100, h: 200 },
+      "I-1": { w: 105, t: 105, h: 200 },
+      "I-2": { w: 125, t: 118, h: 200 },
+      "J-1": { w: 165, t: 102, h: 250 },
+      "J-2": { w: 160, t: 102, h: 200 },
+      "J-3": { w: 155, t: 95,  h: 200 },
+      "K":   { w: 150, t: 95,  h: 250 },
+      "K-1": { w: 140, t: 93,  h: 250 },
+      "K-2": { w: 145, t: 93,  h: 250 },
+      "K-3": { w: 132, t: 80,  h: 250 },
+      "L-1": { w: 195, t: 113, h: 200 },
+      "L-2": { w: 185, t: 135, h: 200 },
+    };
+
+    // ---------- SVG icons (simple line) ----------
+    function svgWrap(inner){
+      return `
+        <svg viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+          <g stroke="#111" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            ${inner}
+          </g>
+        </svg>
+      `;
+    }
+
+    const ICONS = {
+      rect: svgWrap(`
+        <rect x="14" y="14" width="36" height="36" rx="4"/>
+        <line x1="22" y1="22" x2="42" y2="22"/>
+        <line x1="22" y1="30" x2="42" y2="30"/>
+      `),
+      solid: svgWrap(`
+        <ellipse cx="32" cy="18" rx="16" ry="6"/>
+        <path d="M16 18v26c0 3.3 7.2 6 16 6s16-2.7 16-6V18"/>
+        <ellipse cx="32" cy="44" rx="16" ry="6"/>
+      `),
+      stepSolid: svgWrap(`
+        <ellipse cx="32" cy="16" rx="14" ry="5"/>
+        <path d="M18 16v18c0 2.8 6.3 5 14 5s14-2.2 14-5V16"/>
+        <ellipse cx="32" cy="34" rx="14" ry="5"/>
+        <ellipse cx="32" cy="36" rx="18" ry="6"/>
+        <path d="M14 36v12c0 3.3 8.1 6 18 6s18-2.7 18-6V36"/>
+        <ellipse cx="32" cy="48" rx="18" ry="6"/>
+      `),
+      bush: svgWrap(`
+        <ellipse cx="32" cy="18" rx="18" ry="7"/>
+        <ellipse cx="32" cy="18" rx="8" ry="3.5"/>
+        <path d="M14 18v26c0 3.3 8.1 6 18 6s18-2.7 18-6V18"/>
+        <path d="M24 18v26c0 1.7 3.6 3 8 3s8-1.3 8-3V18"/>
+        <ellipse cx="32" cy="44" rx="18" ry="7"/>
+        <ellipse cx="32" cy="44" rx="8" ry="3.5"/>
+      `),
+      stepBush: svgWrap(`
+        <!-- lower body -->
+        <ellipse cx="32" cy="20" rx="16" ry="6"/>
+        <ellipse cx="32" cy="20" rx="7" ry="3"/>
+        <path d="M16 20v20c0 2.8 7.2 5 16 5s16-2.2 16-5V20"/>
+        <path d="M25 20v20c0 1.5 3.1 2.7 7 2.7s7-1.2 7-2.7V20"/>
+        <ellipse cx="32" cy="40" rx="16" ry="6"/>
+        <ellipse cx="32" cy="40" rx="7" ry="3"/>
+
+        <!-- upper flange (on top) -->
+        <ellipse cx="32" cy="14" rx="20" ry="7"/>
+        <ellipse cx="32" cy="14" rx="7" ry="3"/>
+        <path d="M12 14v6c0 3.1 9 5.6 20 5.6s20-2.5 20-5.6v-6"/>
+      `),
+      tripleBush: svgWrap(`
+        <!-- top flange -->
+        <ellipse cx="32" cy="14" rx="20" ry="7"/>
+        <ellipse cx="32" cy="14" rx="7" ry="3"/>
+        <path d="M12 14v6c0 3.1 9 5.6 20 5.6s20-2.5 20-5.6v-6"/>
+
+        <!-- middle body -->
+        <ellipse cx="32" cy="28" rx="15" ry="5.5"/>
+        <ellipse cx="32" cy="28" rx="7" ry="3"/>
+        <path d="M17 28v16c0 2.6 6.7 4.6 15 4.6s15-2 15-4.6V28"/>
+        <path d="M25 28v16c0 1.4 3.1 2.5 7 2.5s7-1.1 7-2.5V28"/>
+        <ellipse cx="32" cy="44" rx="15" ry="5.5"/>
+        <ellipse cx="32" cy="44" rx="7" ry="3"/>
+
+        <!-- bottom flange -->
+        <ellipse cx="32" cy="50" rx="20" ry="7"/>
+        <ellipse cx="32" cy="50" rx="7" ry="3"/>
+        <path d="M12 50v-6c0-3.1 9-5.6 20-5.6s20 2.5 20 5.6v6"/>
+      `),
+      halfBush: svgWrap(`
+        <!-- half hollow cylinder (left half) -->
+        <path d="M32 18c-10.5 0-19 3-19 6.8s8.5 6.8 19 6.8"/>
+        <path d="M32 18c-4.7 0-8.5 1.5-8.5 3.4S27.3 24.8 32 24.8"/>
+        <path d="M13 24.8v18.8c0 3.3 8.5 6 19 6"/>
+        <path d="M23.5 24.8v18.8c0 1.7 3.8 3 8.5 3"/>
+        <path d="M32 49.6c-10.5 0-19-3-19-6.8s8.5-6.8 19-6.8"/>
+        <path d="M32 49.6c-4.7 0-8.5-1.5-8.5-3.4S27.3 42.8 32 42.8"/>
+        <!-- cut line -->
+        <line x1="32" y1="16" x2="32" y2="52"/>
+      `),
+      halfStepBush: svgWrap(`
+        <!-- top flange half -->
+        <path d="M32 12c-11 0-20 3-20 6.8S21 25.6 32 25.6"/>
+        <path d="M32 12c-4.7 0-8.5 1.5-8.5 3.4S27.3 18.8 32 18.8"/>
+        <path d="M12 18.8v5.5c0 3.1 9 5.6 20 5.6"/>
+        <!-- lower body half -->
+        <path d="M32 20c-9.2 0-16.7 2.5-16.7 5.6S22.8 31.2 32 31.2"/>
+        <path d="M32 20c-4.1 0-7.5 1.3-7.5 2.9S27.9 25.8 32 25.8"/>
+        <path d="M15.3 25.8v18.8c0 2.8 7.5 5 16.7 5"/>
+        <path d="M24.5 25.8v18.8c0 1.5 3.4 2.7 7.5 2.7"/>
+        <path d="M32 49.6c-9.2 0-16.7-2.5-16.7-5.6S22.8 38.4 32 38.4"/>
+        <path d="M32 49.6c-4.1 0-7.5-1.3-7.5-2.9S27.9 43.8 32 43.8"/>
+        <line x1="32" y1="10" x2="32" y2="52"/>
+      `),
+      halfTripleBush: svgWrap(`
+        <!-- top flange half -->
+        <path d="M32 12c-11 0-20 3-20 6.8S21 25.6 32 25.6"/>
+        <path d="M32 12c-4.7 0-8.5 1.5-8.5 3.4S27.3 18.8 32 18.8"/>
+        <path d="M12 18.8v5.2c0 3.1 9 5.6 20 5.6"/>
+
+        <!-- middle body half -->
+        <path d="M32 26.5c-8.5 0-15.3 2.4-15.3 5.2S23.5 36.9 32 36.9"/>
+        <path d="M32 26.5c-4.1 0-7.5 1.3-7.5 2.9S27.9 32.3 32 32.3"/>
+        <path d="M16.7 32.3V44c0 2.6 6.8 4.6 15.3 4.6"/>
+        <path d="M24.5 32.3V44c0 1.4 3.4 2.5 7.5 2.5"/>
+        <path d="M32 48.6c-8.5 0-15.3-2.4-15.3-5.2S23.5 38.2 32 38.2"/>
+        <path d="M32 48.6c-4.1 0-7.5-1.3-7.5-2.9S27.9 42.8 32 42.8"/>
+
+        <!-- bottom flange half -->
+        <path d="M32 52c-11 0-20-3-20-6.8S21 38.4 32 38.4"/>
+        <path d="M32 52c-4.7 0-8.5-1.5-8.5-3.4S27.3 45.2 32 45.2"/>
+        <path d="M12 45.2v6c0 3.1 9 5.6 20 5.6"/>
+
+        <line x1="32" y1="10" x2="32" y2="56"/>
+      `),
+      diffTripleBush: svgWrap(`
+        <!-- top flange (large, rx=20) -->
+        <ellipse cx="32" cy="14" rx="20" ry="7"/>
+        <ellipse cx="32" cy="14" rx="7" ry="3"/>
+        <path d="M12 14v6c0 3.1 9 5.6 20 5.6s20-2.5 20-5.6v-6"/>
+
+        <!-- middle body (rx=15) -->
+        <ellipse cx="32" cy="28" rx="15" ry="5.5"/>
+        <ellipse cx="32" cy="28" rx="7" ry="3"/>
+        <path d="M17 28v16c0 2.6 6.7 4.6 15 4.6s15-2 15-4.6V28"/>
+        <path d="M25 28v16c0 1.4 3.1 2.5 7 2.5s7-1.1 7-2.5V28"/>
+        <ellipse cx="32" cy="44" rx="15" ry="5.5"/>
+        <ellipse cx="32" cy="44" rx="7" ry="3"/>
+
+        <!-- bottom flange (medium, rx=17, different from top) -->
+        <ellipse cx="32" cy="50" rx="17" ry="6"/>
+        <ellipse cx="32" cy="50" rx="7" ry="3"/>
+        <path d="M15 50v-6c0-2.8 7.7-5 17-5s17 2.2 17 5v6"/>
+      `),
+      halfDiffTripleBush: svgWrap(`
+        <!-- top flange half (large, rx=20) -->
+        <path d="M32 12c-11 0-20 3-20 6.8S21 25.6 32 25.6"/>
+        <path d="M32 12c-4.7 0-8.5 1.5-8.5 3.4S27.3 18.8 32 18.8"/>
+        <path d="M12 18.8v5.2c0 3.1 9 5.6 20 5.6"/>
+
+        <!-- middle body half (rx=15.3) -->
+        <path d="M32 26.5c-8.5 0-15.3 2.4-15.3 5.2S23.5 36.9 32 36.9"/>
+        <path d="M32 26.5c-4.1 0-7.5 1.3-7.5 2.9S27.9 32.3 32 32.3"/>
+        <path d="M16.7 32.3V44c0 2.6 6.8 4.6 15.3 4.6"/>
+        <path d="M24.5 32.3V44c0 1.4 3.4 2.5 7.5 2.5"/>
+        <path d="M32 48.6c-8.5 0-15.3-2.4-15.3-5.2S23.5 38.2 32 38.2"/>
+        <path d="M32 48.6c-4.1 0-7.5-1.3-7.5-2.9S27.9 42.8 32 42.8"/>
+
+        <!-- bottom flange half (medium, rx=17, different from top) -->
+        <path d="M32 52c-9.4 0-17-3-17-6.8S22.6 38.4 32 38.4"/>
+        <path d="M32 52c-4.7 0-8.5-1.5-8.5-3.4S27.3 45.2 32 45.2"/>
+        <path d="M15 45.2v6c0 2.8 7.7 5.2 17 5.2"/>
+
+        <line x1="32" y1="10" x2="32" y2="56"/>
+      `)
+    };
+
+    // ---------- State ----------
+    let selectedShapeId = "stepBush"; // initial: ツバ付きブッシュ
+    let currentInputs = {};           // key -> input element
+    let qtyInput = null;
+    let lastCalcResult = null;
+    let filterMat = null;
+    let inputMode = "calc"; // "calc" | "direct"
+
+    // ---------- Build UI ----------
+    function renderCards(){
+      const cards = $("cards");
+      cards.innerHTML = "";
+      for(const s of SHAPES){
+        const div = document.createElement("div");
+        div.className = "card" + (s.id === selectedShapeId ? " selected" : "");
+        div.dataset.shapeId = s.id;
+        div.innerHTML = `
+          ${ICONS[s.id] || ICONS.rect}
+          <div class="cardName">${s.name}</div>
+        `;
+        div.addEventListener("click", () => selectShape(s.id));
+        cards.appendChild(div);
+      }
+    }
+
+    function renderForm(){
+      const shape = SHAPES.find(x => x.id === selectedShapeId);
+      $("shapeHeading").textContent = shape ? shape.name : "-";
+
+      const area = $("formArea");
+      area.innerHTML = "";
+      currentInputs = {};
+      qtyInput = null;
+      lastCalcResult = null;
+      const _rb = $("regBtn");
+      if(_rb) _rb.disabled = true;
+
+      if(!shape) return;
+
+      for(const f of shape.fields){
+        const row = document.createElement("div");
+        row.className = "field";
+
+        const lab = document.createElement("div");
+        lab.className = "lab";
+        lab.textContent = f.label;
+
+        const inpWrap = document.createElement("div");
+        inpWrap.className = "inp";
+
+        const input = document.createElement("input");
+        input.type = "number";
+        input.step = "0.01";
+        input.min = "0";
+        input.placeholder = f.placeholder || "";
+        input.inputMode = "decimal";
+        input.autocomplete = "off";
+
+        // Enter key triggers calculation
+        input.addEventListener("keydown", (e) => {
+          if(e.key === "Enter"){
+            e.preventDefault();
+            calculate();
+          }
+        });
+
+        const unit = document.createElement("div");
+        unit.className = "unit";
+        unit.textContent = "mm";
+
+        inpWrap.appendChild(input);
+        inpWrap.appendChild(unit);
+
+        row.appendChild(lab);
+        row.appendChild(inpWrap);
+
+        area.appendChild(row);
+        currentInputs[f.key] = input;
+      }
+
+      // 個数 field
+      {
+        const row = document.createElement("div");
+        row.className = "field";
+        const lab = document.createElement("div");
+        lab.className = "lab";
+        lab.textContent = "個数";
+        const inpWrap = document.createElement("div");
+        inpWrap.className = "inp";
+        const input = document.createElement("input");
+        input.type = "number";
+        input.step = "1";
+        input.min = "1";
+        input.value = "1";
+        input.inputMode = "numeric";
+        input.autocomplete = "off";
+        input.addEventListener("keydown", (e) => {
+          if(e.key === "Enter"){ e.preventDefault(); calculate(); }
+        });
+        const unit = document.createElement("div");
+        unit.className = "unit";
+        unit.textContent = "個";
+        inpWrap.appendChild(input);
+        inpWrap.appendChild(unit);
+        row.appendChild(lab);
+        row.appendChild(inpWrap);
+        area.appendChild(row);
+        qtyInput = input;
+      }
+
+      // Initial example values only for "ツバ付きブッシュ"
+      if(selectedShapeId === "stepBush"){
+        setInputIfEmpty("Do1", 80);
+        setInputIfEmpty("Di", 40);
+        setInputIfEmpty("H1", 60);
+        setInputIfEmpty("Do2", 100);
+        setInputIfEmpty("H2", 15);
+      }
+
+      clearErrors();
+      clearResult();
+    }
+
+    function setInputIfEmpty(key, val){
+      const el = currentInputs[key];
+      if(!el) return;
+      if(el.value === "" || el.value == null){
+        el.value = String(val);
+      }
+    }
+
+    function selectShape(id){
+      selectedShapeId = id;
+      renderCards();
+      renderForm();
+    }
+
+    function updateDensityUI(){
+      const mat = $("materialSel").value;
+      const d = getDensityGcm3(mat);
+      $("densityText").textContent = d.toFixed(2);
+    }
+
+    // ---------- Validation & Calculation ----------
+    function readValues(){
+      const shape = SHAPES.find(x => x.id === selectedShapeId);
+      const out = {};
+      for(const f of shape.fields){
+        const el = currentInputs[f.key];
+        const raw = (el?.value ?? "").trim();
+        const num = Number(raw);
+        out[f.key] = num;
+      }
+      return out;
+    }
+
+    function validateCommon(values){
+      const errs = [];
+      const shape = SHAPES.find(x => x.id === selectedShapeId);
+
+      for(const f of shape.fields){
+        const el = currentInputs[f.key];
+        const raw = (el?.value ?? "").trim();
+        const num = values[f.key];
+
+        if(raw === "" || raw == null){
+          errs.push(`${f.label} を入力してください。`);
+          continue;
+        }
+        if(!isFinite(num) || isNaN(num)){
+          errs.push(`${f.label} は数値で入力してください。`);
+          continue;
+        }
+        if(num <= 0){
+          errs.push(`${f.label} は0より大きい値にしてください。`);
+          continue;
+        }
+      }
+      return errs;
+    }
+
+    function calculate(){
+      const shape = SHAPES.find(x => x.id === selectedShapeId);
+      if(!shape){
+        showErrors(["形状が選択されていません。"]);
+        clearResult();
+        return;
+      }
+
+      const values = readValues();
+      let errs = validateCommon(values);
+      if(errs.length === 0) errs = shape.validate(values);
+
+      // 製品個数：整数チェック
+      const qtyRaw = (qtyInput?.value ?? "").trim();
+      const qtyNum = Number(qtyRaw);
+      if(qtyRaw === "" || !isFinite(qtyNum) || !Number.isInteger(qtyNum) || qtyNum < 1){
+        errs.push("個数は1以上の整数を入力してください。");
+      }
+      const qty = qtyNum;
+
+      // 押湯バリデーション（チェックONのときのみ）
+      const riserEnabled = $("riserChk").checked;
+      const riserShape = document.querySelector('input[name="riserType"]:checked')?.value ?? "rect";
+      let riserKey = "";
+      let riserQty = 1;
+      let riserCylD = 0;
+      let riserCylH = 0;
+
+      if(riserEnabled){
+        if(riserShape === "rect"){
+          riserKey = $("riserSel").value;
+          if(!riserKey) errs.push("押湯番号を選択してください。");
+          const rqRaw = ($("riserQtyInp")?.value ?? "").trim();
+          const rqNum = Number(rqRaw);
+          if(rqRaw === "" || !isFinite(rqNum) || !Number.isInteger(rqNum) || rqNum < 1){
+            errs.push("押湯個数は1以上の整数を入力してください。");
+          }
+          riserQty = rqNum;
+        } else {
+          const dRaw  = ($("riserCylD")?.value ?? "").trim();
+          const hRaw  = ($("riserCylH")?.value ?? "").trim();
+          const rqRaw = ($("riserCylQty")?.value ?? "").trim();
+          const dNum  = Number(dRaw);
+          const hNum  = Number(hRaw);
+          const rqNum = Number(rqRaw);
+          if(dRaw === "" || !isFinite(dNum) || dNum <= 0)
+            errs.push("押湯外径 D は0より大きい値を入力してください。");
+          if(hRaw === "" || !isFinite(hNum) || hNum <= 0)
+            errs.push("押湯高さ H は0より大きい値を入力してください。");
+          if(rqRaw === "" || !isFinite(rqNum) || !Number.isInteger(rqNum) || rqNum < 1)
+            errs.push("押湯個数は1以上の整数を入力してください。");
+          riserCylD = dNum;
+          riserCylH = hNum;
+          riserQty  = rqNum;
+        }
+      }
+
+      if(errs.length > 0){
+        showErrors(errs);
+        clearResult();
+        return;
+      }
+
+      const mat = $("materialSel").value;
+      const densityGcm3 = getDensityGcm3(mat);
+      const densityKgM3 = gcm3ToKgm3(densityGcm3);
+
+      const vol = shape.volume(values);
+      const unitWeightKg = vol * densityKgM3;
+      const productTotalKg = unitWeightKg * qty;
+
+      let riserWeightKg = 0;
+      let riserDim = null;
+      if(riserEnabled){
+        if(riserShape === "rect" && riserKey){
+          riserDim = RISER_SIZES[riserKey];
+          const rVol = mmToM(riserDim.w) * mmToM(riserDim.t) * mmToM(riserDim.h);
+          riserWeightKg = rVol * densityKgM3 * riserQty;
+        } else if(riserShape === "cyl"){
+          const rVol = Math.PI * Math.pow(riserCylD / 2000, 2) * (riserCylH / 1000);
+          riserWeightKg = rVol * densityKgM3 * riserQty;
+        }
+      }
+
+      const grandTotalKg = productTotalKg + riserWeightKg;
+
+      clearErrors();
+      $("unitWeightText").textContent = `${round1(unitWeightKg)} kg`;
+      $("totalWeightText").textContent = `${round1(productTotalKg)} kg`;
+
+      if(riserEnabled){
+        $("riserWeightText").textContent = `${round1(riserWeightKg)} kg`;
+        $("grandTotalRow").style.display = "";
+        $("grandTotalText").textContent = `${round1(grandTotalKg)} kg`;
+      } else {
+        $("grandTotalRow").style.display = "none";
+      }
+
+      lastCalcResult = {
+        inputMode: "calc",
+        mat,
+        shapeName: shape.name,
+        shapeValues: { ...values },
+        densityGcm3,
+        qty,
+        unitWeightKg,
+        productTotalKg,
+        riserEnabled,
+        riserShape: riserEnabled ? riserShape : "rect",
+        riserKey:   riserEnabled && riserShape === "rect" ? riserKey  : "",
+        riserDim:   riserEnabled && riserShape === "rect" ? riserDim  : null,
+        riserCylD:  riserEnabled && riserShape === "cyl"  ? riserCylD : 0,
+        riserCylH:  riserEnabled && riserShape === "cyl"  ? riserCylH : 0,
+        riserQty:   riserEnabled ? riserQty   : 0,
+        riserWeightKg: riserEnabled ? riserWeightKg : 0,
+        grandTotalKg
+      };
+
+      const rb = $("regBtn");
+      if(rb) rb.disabled = false;
+    }
+
+    // ---------- Input mode switch ----------
+    function switchInputMode(mode){
+      inputMode = mode;
+      $("calcModeSection").style.display  = mode === "calc"   ? "" : "none";
+      $("directModeSection").style.display = mode === "direct" ? "" : "none";
+      clearErrors();
+      clearResult();
+    }
+
+    // ---------- Direct weight input calculation ----------
+    function calculateDirect(){
+      const errs = [];
+
+      const wRaw = ($("directWeightInp")?.value ?? "").trim();
+      const wNum = Number(wRaw);
+      if(wRaw === "" || !isFinite(wNum) || wNum <= 0)
+        errs.push("単体重量は0より大きい値を入力してください。");
+
+      const qtyRaw = ($("directQtyInp")?.value ?? "").trim();
+      const qtyNum = Number(qtyRaw);
+      if(qtyRaw === "" || !isFinite(qtyNum) || !Number.isInteger(qtyNum) || qtyNum < 1)
+        errs.push("個数は1以上の整数を入力してください。");
+
+      const riserEnabled = $("riserChk").checked;
+      const riserShape = document.querySelector('input[name="riserType"]:checked')?.value ?? "rect";
+      let riserKey = "", riserQty = 1, riserCylD = 0, riserCylH = 0;
+
+      if(riserEnabled){
+        if(riserShape === "rect"){
+          riserKey = $("riserSel").value;
+          if(!riserKey) errs.push("押湯番号を選択してください。");
+          const rqRaw = ($("riserQtyInp")?.value ?? "").trim();
+          const rqNum = Number(rqRaw);
+          if(rqRaw === "" || !isFinite(rqNum) || !Number.isInteger(rqNum) || rqNum < 1)
+            errs.push("押湯個数は1以上の整数を入力してください。");
+          riserQty = rqNum;
+        } else {
+          const dRaw  = ($("riserCylD")?.value ?? "").trim();
+          const hRaw  = ($("riserCylH")?.value ?? "").trim();
+          const rqRaw = ($("riserCylQty")?.value ?? "").trim();
+          const dNum  = Number(dRaw), hNum = Number(hRaw), rqNum = Number(rqRaw);
+          if(dRaw === "" || !isFinite(dNum) || dNum <= 0)
+            errs.push("押湯外径 D は0より大きい値を入力してください。");
+          if(hRaw === "" || !isFinite(hNum) || hNum <= 0)
+            errs.push("押湯高さ H は0より大きい値を入力してください。");
+          if(rqRaw === "" || !isFinite(rqNum) || !Number.isInteger(rqNum) || rqNum < 1)
+            errs.push("押湯個数は1以上の整数を入力してください。");
+          riserCylD = dNum; riserCylH = hNum; riserQty = rqNum;
+        }
+      }
+
+      if(errs.length > 0){ showErrors(errs); clearResult(); return; }
+
+      const mat = $("materialSel").value;
+      const densityGcm3 = getDensityGcm3(mat);
+      const densityKgM3 = gcm3ToKgm3(densityGcm3);
+
+      const unitWeightKg = wNum;
+      const productTotalKg = unitWeightKg * qtyNum;
+
+      let riserWeightKg = 0, riserDim = null;
+      if(riserEnabled){
+        if(riserShape === "rect" && riserKey){
+          riserDim = RISER_SIZES[riserKey];
+          const rVol = mmToM(riserDim.w) * mmToM(riserDim.t) * mmToM(riserDim.h);
+          riserWeightKg = rVol * densityKgM3 * riserQty;
+        } else if(riserShape === "cyl"){
+          const rVol = Math.PI * Math.pow(riserCylD / 2000, 2) * (riserCylH / 1000);
+          riserWeightKg = rVol * densityKgM3 * riserQty;
+        }
+      }
+
+      const grandTotalKg = productTotalKg + riserWeightKg;
+
+      clearErrors();
+      $("unitWeightText").textContent = `${round1(unitWeightKg)} kg`;
+      $("totalWeightText").textContent = `${round1(productTotalKg)} kg`;
+      if(riserEnabled){
+        $("riserWeightText").textContent = `${round1(riserWeightKg)} kg`;
+        $("grandTotalRow").style.display = "";
+        $("grandTotalText").textContent = `${round1(grandTotalKg)} kg`;
+      } else {
+        $("grandTotalRow").style.display = "none";
+      }
+
+      lastCalcResult = {
+        inputMode: "direct",
+        mat,
+        shapeName: "直接入力",
+        shapeValues: {},
+        densityGcm3,
+        qty: qtyNum,
+        unitWeightKg,
+        productTotalKg,
+        riserEnabled,
+        riserShape: riserEnabled ? riserShape : "rect",
+        riserKey:   riserEnabled && riserShape === "rect" ? riserKey  : "",
+        riserDim:   riserEnabled && riserShape === "rect" ? riserDim  : null,
+        riserCylD:  riserEnabled && riserShape === "cyl"  ? riserCylD : 0,
+        riserCylH:  riserEnabled && riserShape === "cyl"  ? riserCylH : 0,
+        riserQty:   riserEnabled ? riserQty : 0,
+        riserWeightKg: riserEnabled ? riserWeightKg : 0,
+        grandTotalKg
+      };
+
+      const rb = $("regBtn");
+      if(rb) rb.disabled = false;
+    }
+
+    function showErrors(list){
+      $("errors").textContent = list.join("\n");
+    }
+    function clearErrors(){
+      $("errors").textContent = "";
+    }
+    function clearResult(){
+      $("unitWeightText").textContent = "-";
+      $("totalWeightText").textContent = "-";
+      $("riserWeightText").textContent = "-";
+      $("grandTotalRow").style.display = "none";
+      lastCalcResult = null;
+      const rb = $("regBtn");
+      if(rb) rb.disabled = true;
+    }
+
+    // ---------- Riser UI ----------
+    function switchRiserType(type){
+      $("riserRectUI").style.display = type === "rect" ? "" : "none";
+      $("riserCylUI").style.display  = type === "cyl"  ? "" : "none";
+    }
+
+    function setupRiserUI(){
+      const sel = $("riserSel");
+      for(const key of Object.keys(RISER_SIZES)){
+        const opt = document.createElement("option");
+        opt.value = key;
+        opt.textContent = key;
+        sel.appendChild(opt);
+      }
+
+      $("riserChk").addEventListener("change", () => {
+        const on = $("riserChk").checked;
+        $("riserSection").style.display = on ? "" : "none";
+        if(!on) $("grandTotalRow").style.display = "none";
+      });
+
+      sel.addEventListener("change", () => {
+        const key = sel.value;
+        const dim = RISER_SIZES[key];
+        $("riserDimText").textContent = dim
+          ? `W${dim.w} × t${dim.t} × H${dim.h} mm`
+          : "";
+      });
+
+      document.querySelectorAll('input[name="riserType"]').forEach(radio => {
+        radio.addEventListener("change", () => switchRiserType(radio.value));
+      });
+    }
+
+    // ---------- Records ----------
+    function loadRecords(){
+      try{
+        const raw = localStorage.getItem(LS_KEY_RECORDS);
+        if(!raw) return [];
+        const arr = JSON.parse(raw);
+        return Array.isArray(arr) ? arr : [];
+      }catch(e){ return []; }
+    }
+
+    function saveRecords(records){
+      localStorage.setItem(LS_KEY_RECORDS, JSON.stringify(records));
+    }
+
+    function registerRecord(){
+      if(!lastCalcResult) return;
+      const dueDateVal = ($("dueDate")?.value ?? "").trim();
+      const jobNoVal = ($("jobNo")?.value ?? "").trim();
+      const regErrs = [];
+      if(!dueDateVal) regErrs.push("納期を入力してください。");
+      if(!jobNoVal)   regErrs.push("製番を入力してください。");
+      if(regErrs.length > 0){
+        showErrors(regErrs);
+        return;
+      }
+      clearErrors();
+      const records = loadRecords();
+      records.push({ id: Date.now(), dueDate: dueDateVal, jobNo: jobNoVal, ...lastCalcResult });
+      saveRecords(records);
+      renderRecords();
+      renderMatTotals();
+      const rb = $("regBtn");
+      if(rb) rb.disabled = true;
+      lastCalcResult = null;
+    }
+
+    function deleteRecord(id){
+      let records = loadRecords().filter(r => r.id !== id);
+      saveRecords(records);
+      renderRecords();
+      renderMatTotals();
+    }
+
+    function renderRecords(){
+      const allRecords = loadRecords();
+      const records = filterMat
+        ? allRecords.filter(r => r.mat === filterMat)
+        : allRecords;
+
+      // 絞り込みUIの状態更新
+      const titleEl = $("recordsTitle");
+      const labelEl = $("filterLabel");
+      const clearBtn = $("clearFilterBtn");
+      if(filterMat){
+        if(titleEl) titleEl.textContent = "登録一覧";
+        if(labelEl){ labelEl.textContent = `（${filterMat} に絞り込み中）`; labelEl.style.display = ""; }
+        if(clearBtn) clearBtn.style.display = "";
+      } else {
+        if(titleEl) titleEl.textContent = "登録一覧";
+        if(labelEl) labelEl.style.display = "none";
+        if(clearBtn) clearBtn.style.display = "none";
+      }
+
+      const container = $("recordsList");
+      if(records.length === 0){
+        container.innerHTML = '<p class="emptyNote">登録データはありません。</p>';
+        return;
+      }
+
+      // 納期昇順 → 同一納期は登録日時（id）降順
+      const sorted = [...records].sort((a, b) => {
+        if(a.dueDate < b.dueDate) return -1;
+        if(a.dueDate > b.dueDate) return 1;
+        return b.id - a.id;
+      });
+
+      const items = sorted.map(r => {
+        const dateStr = fmtDate(r.dueDate);
+        const jobStr = r.jobNo ? `製番${r.jobNo}` : "-";
+        let riserTag = "";
+        if(r.riserEnabled){
+          riserTag = r.riserShape === "cyl" ? " | 円柱押湯" : ` | ${r.riserKey}`;
+        }
+        return `<div class="recItem">
+          <span class="recMain">${dateStr} | ${jobStr} | ${r.mat} | ${round1(r.grandTotalKg)} kg${riserTag}</span>
+          <button class="btnDel" onclick="deleteRecord(${r.id})">削除</button>
+        </div>`;
+      }).join("");
+
+      container.innerHTML = `<div class="recList">${items}</div>`;
+    }
+
+    function renderMatTotals(){
+      const records = loadRecords();
+      const totals = {};
+      for(const r of records){
+        if(!totals[r.mat]) totals[r.mat] = 0;
+        totals[r.mat] += r.grandTotalKg;
+      }
+      const container = $("matTotals");
+      const keys = Object.keys(totals);
+      if(keys.length === 0){
+        container.innerHTML = '<p class="emptyNote">登録データはありません。</p>';
+        return;
+      }
+      container.innerHTML = keys.map(mat => {
+        const active = filterMat === mat ? " active" : "";
+        return `<div class="matTotalCard${active}" onclick="filterByMat('${mat}')">
+          <div class="matName">${mat}</div>
+          <div class="matWeight">${round1(totals[mat])} kg</div>
+        </div>`;
+      }).join("");
+    }
+
+    function filterByMat(mat){
+      filterMat = (filterMat === mat) ? null : mat;
+      renderRecords();
+      renderMatTotals();
+    }
+
+    function clearFilter(){
+      filterMat = null;
+      renderRecords();
+      renderMatTotals();
+    }
+
+    // ---------- Density modal ----------
+    function openModal(){
+      const mat = $("materialSel").value;
+      const d = getDensityGcm3(mat);
+
+      $("modalMat").textContent = mat;
+      $("densityInput").value = String(d.toFixed(2));
+      $("modalErr").textContent = "";
+
+      const back = $("modalBack");
+      back.style.display = "flex";
+      back.setAttribute("aria-hidden","false");
+
+      // focus
+      setTimeout(() => $("densityInput").focus(), 0);
+    }
+
+    function closeModal(){
+      const back = $("modalBack");
+      back.style.display = "none";
+      back.setAttribute("aria-hidden","true");
+    }
+
+    function saveModal(){
+      const mat = $("materialSel").value;
+      const raw = ($("densityInput").value ?? "").trim();
+      const v = Number(raw);
+
+      if(raw === "" || !isFinite(v) || isNaN(v) || v <= 0){
+        $("modalErr").textContent = "密度は0より大きい数値で入力してください。";
+        return;
+      }
+
+      setDensityGcm3(mat, v);
+      updateDensityUI();
+      closeModal();
+    }
+
+    // ---------- Init ----------
+    function init(){
+      $("materialSel").value = "CAC403";
+      updateDensityUI();
+
+      renderCards();
+      renderForm();
+      setupRiserUI();
+      renderRecords();
+      renderMatTotals();
+
+      $("materialSel").addEventListener("change", () => {
+        updateDensityUI();
+      });
+
+      document.querySelectorAll('input[name="inputMode"]').forEach(radio => {
+        radio.addEventListener("change", () => switchInputMode(radio.value));
+      });
+
+      // directModeSection の Enter キーでも計算できるように
+      [$("directWeightInp"), $("directQtyInp")].forEach(el => {
+        if(el) el.addEventListener("keydown", (e) => {
+          if(e.key === "Enter"){ e.preventDefault(); calculateDirect(); }
+        });
+      });
+
+      $("calcBtn").addEventListener("click", () => {
+        if(inputMode === "direct") calculateDirect();
+        else calculate();
+      });
+      $("regBtn").addEventListener("click", registerRecord);
+
+      $("densityBtn").addEventListener("click", openModal);
+      $("cancelDensity").addEventListener("click", closeModal);
+      $("saveDensity").addEventListener("click", saveModal);
+
+      $("modalBack").addEventListener("click", (e) => {
+        if(e.target === $("modalBack")) closeModal();
+      });
+
+      document.addEventListener("keydown", (e) => {
+        if(e.key === "Escape" && $("modalBack").style.display === "flex"){
+          closeModal();
+        }
+      });
+    }
+
+    init();
+  </script>
+</body>
+</html>
