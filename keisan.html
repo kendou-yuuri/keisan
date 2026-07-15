@@ -597,7 +597,7 @@
             </div>
             <div id="riserDimText" class="riserDimText"></div>
             <div class="riserRow">
-              <label class="small" for="riserQtyInp">押湯個数</label>
+              <label class="small" for="riserQtyInp">押湯個数（製品1個あたり）</label>
               <input id="riserQtyInp" type="number" step="1" min="1" value="1" style="width:80px;" inputmode="numeric" autocomplete="off">
               <span class="small">個</span>
             </div>
@@ -616,7 +616,7 @@
               <span class="small">mm</span>
             </div>
             <div class="riserRow">
-              <label class="small" for="riserCylQty">押湯個数</label>
+              <label class="small" for="riserCylQty">押湯個数（製品1個あたり）</label>
               <input id="riserCylQty" type="number" step="1" min="1" value="1" style="width:80px;" inputmode="numeric" autocomplete="off">
               <span class="small">個</span>
             </div>
@@ -692,6 +692,29 @@
 
     function mmToM(mm){ return mm / 1000; }
     function dmmToRmeter(d_mm){ return (d_mm / 2000); } // radius in meters from diameter mm
+
+    // スマホの日本語IME・ユーザー辞書が数値欄へ文字を挿入するのを防ぐ
+    function secureNumericInputs(root = document){
+      root.querySelectorAll('input[type="number"]').forEach(input => {
+        input.setAttribute("lang", "en");
+        input.setAttribute("autocomplete", "off");
+        input.setAttribute("autocorrect", "off");
+        input.setAttribute("autocapitalize", "off");
+        input.setAttribute("spellcheck", "false");
+
+        if(input.dataset.numericSecured) return;
+        input.dataset.numericSecured = "true";
+        input.addEventListener("input", () => {
+          const normalized = input.value
+            .replace(/[０-９]/g, c => String.fromCharCode(c.charCodeAt(0) - 0xFEE0))
+            .replace(/．/g, ".")
+            .replace(/[^0-9.\-]/g, "")
+            .replace(/(?!^)-/g, "")
+            .replace(/(\..*)\./g, "$1");
+          if(input.value !== normalized) input.value = normalized;
+        });
+      });
+    }
 
     function cylSolid(D_mm, H_mm){
       const r = dmmToRmeter(D_mm);
@@ -1257,6 +1280,8 @@
         setInputIfEmpty("H2", 15);
       }
 
+      secureNumericInputs(area);
+
       clearErrors();
       clearResult();
     }
@@ -1396,10 +1421,10 @@
         if(riserShape === "rect" && riserKey){
           riserDim = RISER_SIZES[riserKey];
           const rVol = mmToM(riserDim.w) * mmToM(riserDim.t) * mmToM(riserDim.h);
-          riserWeightKg = rVol * densityKgM3 * riserQty;
+          riserWeightKg = rVol * densityKgM3 * riserQty * qty;
         } else if(riserShape === "cyl"){
           const rVol = Math.PI * Math.pow(riserCylD / 2000, 2) * (riserCylH / 1000);
-          riserWeightKg = rVol * densityKgM3 * riserQty;
+          riserWeightKg = rVol * densityKgM3 * riserQty * qty;
         }
       }
 
@@ -1506,10 +1531,10 @@
         if(riserShape === "rect" && riserKey){
           riserDim = RISER_SIZES[riserKey];
           const rVol = mmToM(riserDim.w) * mmToM(riserDim.t) * mmToM(riserDim.h);
-          riserWeightKg = rVol * densityKgM3 * riserQty;
+          riserWeightKg = rVol * densityKgM3 * riserQty * qtyNum;
         } else if(riserShape === "cyl"){
           const rVol = Math.PI * Math.pow(riserCylD / 2000, 2) * (riserCylH / 1000);
-          riserWeightKg = rVol * densityKgM3 * riserQty;
+          riserWeightKg = rVol * densityKgM3 * riserQty * qtyNum;
         }
       }
 
@@ -1771,6 +1796,7 @@
 
       renderCards();
       renderForm();
+      secureNumericInputs();
       setupRiserUI();
       renderRecords();
       renderMatTotals();
