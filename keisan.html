@@ -731,16 +731,24 @@
           }
         });
 
-        input.addEventListener("input", () => {
+        const validateCurrentValue = () => {
           const normalized = normalizeDigits(input.value);
           if(isValid(normalized)){
-            input.value = normalized;
+            // 同じ値の再代入はスマホでカーソルを先頭へ戻すため行わない。
+            if(input.value !== normalized) input.value = normalized;
             lastValidValue = normalized;
           } else {
             // 辞書登録された文字列が入った場合、数字だけを拾わず直前の値へ戻す。
             input.value = lastValidValue;
           }
+        };
+
+        input.addEventListener("input", event => {
+          // IME変換中の値やカーソル位置には触れず、変換確定後に判定する。
+          if(event.isComposing) return;
+          validateCurrentValue();
         });
+        input.addEventListener("compositionend", validateCurrentValue);
       });
     }
 
