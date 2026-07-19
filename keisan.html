@@ -726,9 +726,21 @@
         input.addEventListener("beforeinput", event => {
           if(event.data == null) return;
           const inserted = normalizeDigits(event.data);
-          if(!/^[0-9.]+$/.test(inserted) && event.cancelable){
-            event.preventDefault();
-          }
+          if(!event.cancelable) return;
+
+          // スマホIMEに入力済み数字を置換させず、アプリ側で確実に挿入する。
+          event.preventDefault();
+          if(!/^[0-9.]+$/.test(inserted)) return;
+
+          const start = input.selectionStart ?? input.value.length;
+          const end = input.selectionEnd ?? start;
+          const candidate = input.value.slice(0, start) + inserted + input.value.slice(end);
+          if(!isValid(candidate)) return;
+
+          input.value = candidate;
+          lastValidValue = candidate;
+          const nextPosition = start + inserted.length;
+          input.setSelectionRange(nextPosition, nextPosition);
         });
 
         const validateCurrentValue = () => {
